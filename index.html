@@ -165,16 +165,12 @@
       gap: 8px;
     }
 
-    #status.error { color: #b94040; }
-
     .status-dot {
       width: 6px; height: 6px;
       border-radius: 50%;
       background: var(--amber);
       flex-shrink: 0;
     }
-
-    #status.error .status-dot { background: #b94040; }
 
     /* ── SPINNER ───────────────────────────────────────── */
     .spinner {
@@ -320,14 +316,6 @@
     }
 
     /* ── SKELETON LOADER ───────────────────────────────── */
-    .skeleton-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
-      gap: 16px;
-    }
-
-    @media (max-width: 480px) { .skeleton-grid { grid-template-columns: 1fr; } }
-
     .skeleton-card {
       background: var(--card-bg);
       border-radius: 14px;
@@ -352,6 +340,42 @@
     .skel-line.medium { width: 70%; }
     .skel-line.long   { width: 90%; }
     .skel-line.full   { width: 100%; }
+
+    /* ── ERROR BANNER ──────────────────────────────────── */
+    .error-banner {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      background: #FDF2F2;
+      border: 1px solid #F0CCCC;
+      border-left: 4px solid #C0392B;
+      border-radius: 10px;
+      padding: 16px 18px;
+      margin-bottom: 8px;
+      animation: cardIn 0.25s ease both;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    .error-banner-icon {
+      font-size: 1.2rem;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .error-banner-body { flex: 1; }
+
+    .error-banner-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #922B21;
+      margin-bottom: 3px;
+    }
+
+    .error-banner-msg {
+      font-size: 0.85rem;
+      color: #7B241C;
+      line-height: 1.5;
+    }
 
     /* ── EMPTY STATE ───────────────────────────────────── */
     .empty-state {
@@ -402,39 +426,43 @@
     const statusEl  = document.getElementById('status');
     const resultsEl = document.getElementById('results');
 
-    function setStatus(msg, isError) {
-      statusEl.className = isError ? 'error' : '';
+    function setStatus(msg) {
       if (!msg) { statusEl.innerHTML = ''; return; }
-      const dot = '<span class="' + (isError ? '' : 'status-dot') + '"></span>';
-      statusEl.innerHTML = dot + escapeHtml(msg);
+      statusEl.innerHTML = '<span class="status-dot"></span>' + escapeHtml(msg);
     }
 
     function showSpinner(msg) {
-      statusEl.className = '';
       statusEl.innerHTML = '<span class="spinner"></span>' + escapeHtml(msg);
+    }
+
+    function showError(msg) {
+      // Shown as a banner inside #results, status bar is cleared
+      statusEl.innerHTML = '';
+      resultsEl.innerHTML =
+        '<li style="grid-column:1/-1">' +
+          '<div class="error-banner">' +
+            '<span class="error-banner-icon">&#9888;</span>' +
+            '<div class="error-banner-body">' +
+              '<div class="error-banner-title">Couldn\'t load results</div>' +
+              '<div class="error-banner-msg">' + escapeHtml(msg) + '</div>' +
+            '</div>' +
+          '</div>' +
+        '</li>';
     }
 
     function showSkeletons(n) {
       resultsEl.innerHTML = '';
-      const grid = document.createElement('div');
-      grid.className = 'skeleton-grid';
-      grid.id = 'skeletonGrid';
       for (let i = 0; i < n; i++) {
-        grid.innerHTML +=
-          '<div class="skeleton-card">' +
-            '<div class="skel skel-line short" style="margin-bottom:14px"></div>' +
-            '<div class="skel skel-line medium" style="height:16px;margin-bottom:12px"></div>' +
-            '<div class="skel skel-line short" style="margin-bottom:16px"></div>' +
-            '<div class="skel skel-line long"></div>' +
-            '<div class="skel skel-line full" style="margin-top:6px"></div>' +
-          '</div>';
+        const li = document.createElement('li');
+        li.className = 'skeleton-card';
+        li.innerHTML =
+          '<div class="skel skel-line short" style="margin-bottom:14px"></div>' +
+          '<div class="skel skel-line medium" style="height:16px;margin-bottom:12px"></div>' +
+          '<div class="skel skel-line short" style="margin-bottom:16px"></div>' +
+          '<div class="skel skel-line long"></div>' +
+          '<div class="skel skel-line full" style="margin-top:6px"></div>';
+        resultsEl.appendChild(li);
       }
-      resultsEl.appendChild(grid);
-    }
-
-    function clearSkeletons() {
-      const g = document.getElementById('skeletonGrid');
-      if (g) g.remove();
     }
 
     function renderStars(rating) {
@@ -451,7 +479,7 @@
     async function search() {
       const city = cityInput.value.trim();
       if (!city) {
-        setStatus('Please enter a city name.', true);
+        showError('Please enter a city name.');
         return;
       }
 
@@ -465,16 +493,21 @@
         clearSkeletons();
 
         if (!res.ok) {
-          setStatus(data.error || 'An error occurred.', true);
-          resultsEl.innerHTML = '';
+          const raw = data.error || 'An error occurred.';
+          const friendly = raw.toLowerCase().includes('more exact location')
+            ? 'Location too vague — try adding a country or state (e.g. "Springfield, IL").'
+            : raw;
+          showError(friendly);
           return;
         }
 
         if (!data.results.length) {
-          setStatus('No restaurants found for \u201c' + city + '\u201d.', false);
+          statusEl.innerHTML = '';
           resultsEl.innerHTML =
-            '<div class="empty-state"><div class="empty-icon">&#127860;</div>' +
-            '<p>Try a different city name or check the spelling.</p></div>';
+            '<li style="grid-column:1/-1"><div class="empty-state">' +
+            '<div class="empty-icon">&#127860;</div>' +
+            '<p>No restaurants found for \u201c' + escapeHtml(city) + '\u201d. Try checking the spelling.</p>' +
+            '</div></li>';
           return;
         }
 
@@ -507,9 +540,7 @@
         });
 
       } catch (err) {
-        clearSkeletons();
-        setStatus('Network error: ' + err.message, true);
-        resultsEl.innerHTML = '';
+        showError('Network error: ' + err.message);
       } finally {
         searchBtn.disabled = false;
       }
