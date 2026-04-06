@@ -36,17 +36,21 @@ app.get('/api/restaurants', async (req, res) => {
 
     if (!yelpRes.ok) {
       const msg = (data.error && data.error.description) || 'Yelp API error';
-      return res.status(502).json({ error: msg });
+      // 400/404 from Yelp = bad location input, not a server fault
+      const status = yelpRes.status === 400 || yelpRes.status === 404 ? 400 : 502;
+      return res.status(status).json({ error: msg });
     }
 
-    const results = (data.businesses || []).map(b => ({
-      id: b.id,
-      name: b.name,
-      rating: b.rating,
-      address: b.location.display_address.join(', '),
-      lat: b.coordinates.latitude,
-      lng: b.coordinates.longitude
-    }));
+    const results = (data.businesses || [])
+      .filter(b => b.coordinates && b.coordinates.latitude != null && b.coordinates.longitude != null)
+      .map(b => ({
+        id: b.id,
+        name: b.name,
+        rating: b.rating,
+        address: b.location.display_address.join(', '),
+        lat: b.coordinates.latitude,
+        lng: b.coordinates.longitude
+      }));
 
     res.json({ results });
   } catch (err) {
