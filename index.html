@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Restaurant Finder</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --burgundy:   #7C1D2E;
+      --burgundy-d: #5C1220;
+      --cream:      #FAF6F0;
+      --amber:      #D4792A;
+      --amber-l:    #F0A050;
+      --ink:        #1E1410;
+      --muted:      #8A7F78;
+      --border:     #EDE5DB;
+      --card-bg:    #FFFFFF;
+      --shadow:     0 2px 12px rgba(124,29,46,0.08);
+      --shadow-h:   0 8px 28px rgba(124,29,46,0.15);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Georgia', 'Times New Roman', serif;
+      background: var(--cream);
+      color: var(--ink);
+      min-height: 100vh;
+    }
+
+    /* ── HERO ─────────────────────────────────────────── */
+    .hero {
+      background: var(--burgundy);
+      background-image:
+        radial-gradient(ellipse 80% 60% at 20% 120%, rgba(212,121,42,0.25) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 80% at 90% -10%,  rgba(255,255,255,0.04) 0%, transparent 50%);
+      padding: 56px 24px 48px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.025'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+      pointer-events: none;
+    }
+
+    .hero-eyebrow {
+      font-family: 'Georgia', serif;
+      font-size: 0.7rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--amber-l);
+      margin-bottom: 14px;
+      opacity: 0.9;
+    }
+
+    .hero-title {
+      font-family: 'Georgia', 'Times New Roman', serif;
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: normal;
+      color: #fff;
+      line-height: 1.15;
+      margin-bottom: 10px;
+      letter-spacing: -0.01em;
+    }
+
+    .hero-title em {
+      font-style: italic;
+      color: var(--amber-l);
+    }
+
+    .hero-sub {
+      font-size: 0.95rem;
+      color: rgba(255,255,255,0.55);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-style: normal;
+      margin-bottom: 36px;
+    }
+
+    /* ── SEARCH BAR ────────────────────────────────────── */
+    .search-wrap {
+      max-width: 540px;
+      margin: 0 auto;
+      position: relative;
+    }
+
+    .search-inner {
+      display: flex;
+      background: #fff;
+      border-radius: 50px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.22), 0 0 0 1px rgba(255,255,255,0.1);
+      overflow: hidden;
+      transition: box-shadow 0.2s;
+    }
+
+    .search-inner:focus-within {
+      box-shadow: 0 4px 32px rgba(0,0,0,0.28), 0 0 0 3px var(--amber-l);
+    }
+
+    .search-icon {
+      display: flex;
+      align-items: center;
+      padding: 0 0 0 20px;
+      color: var(--muted);
+      flex-shrink: 0;
+      font-size: 1.1rem;
+    }
+
+    #cityInput {
+      flex: 1;
+      border: none;
+      outline: none;
+      padding: 15px 12px;
+      font-size: 1rem;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      color: var(--ink);
+      background: transparent;
+    }
+
+    #cityInput::placeholder { color: #B8AFA8; }
+
+    #searchBtn {
+      margin: 5px;
+      padding: 10px 24px;
+      background: var(--burgundy);
+      color: #fff;
+      border: none;
+      border-radius: 50px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    #searchBtn:hover  { background: var(--burgundy-d); }
+    #searchBtn:active { transform: scale(0.97); }
+    #searchBtn:disabled { background: #C4B8B0; cursor: not-allowed; transform: none; }
+
+    /* ── MAIN CONTENT ──────────────────────────────────── */
+    .main {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 36px 20px 60px;
+    }
+
+    /* ── STATUS BAR ────────────────────────────────────── */
+    #status {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 24px;
+      min-height: 22px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #status.error { color: #b94040; }
+
+    .status-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--amber);
+      flex-shrink: 0;
+    }
+
+    #status.error .status-dot { background: #b94040; }
+
+    /* ── SPINNER ───────────────────────────────────────── */
+    .spinner {
+      width: 18px; height: 18px;
+      border: 2px solid var(--border);
+      border-top-color: var(--burgundy);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── RESULTS GRID ──────────────────────────────────── */
+    #results {
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+      gap: 16px;
+    }
+
+    @media (max-width: 480px) {
+      #results { grid-template-columns: 1fr; }
+    }
+
+    /* ── CARD ──────────────────────────────────────────── */
+    .card {
+      background: var(--card-bg);
+      border-radius: 14px;
+      padding: 20px 22px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      transition: box-shadow 0.2s, transform 0.2s;
+      animation: cardIn 0.35s ease both;
+    }
+
+    .card:hover {
+      box-shadow: var(--shadow-h);
+      transform: translateY(-2px);
+    }
+
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(14px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .card-num {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--amber);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .card-name {
+      font-family: 'Georgia', serif;
+      font-size: 1.15rem;
+      font-weight: normal;
+      color: var(--ink);
+      margin-bottom: 10px;
+      line-height: 1.3;
+    }
+
+    .card-rating {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .stars {
+      display: flex;
+      gap: 2px;
+    }
+
+    .star {
+      font-size: 0.95rem;
+      line-height: 1;
+    }
+
+    .star.full  { color: var(--amber); }
+    .star.half  { color: var(--amber); opacity: 0.6; }
+    .star.empty { color: #DDD; }
+
+    .rating-num {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--amber);
+    }
+
+    .card-divider {
+      height: 1px;
+      background: var(--border);
+      margin-bottom: 14px;
+    }
+
+    .card-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .meta-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 0.875rem;
+    }
+
+    .meta-icon {
+      flex-shrink: 0;
+      width: 18px;
+      height: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+      font-size: 0.85rem;
+      opacity: 0.6;
+    }
+
+    .meta-text {
+      color: #5A514C;
+      line-height: 1.45;
+    }
+
+    .coords-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--cream);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 10px;
+      font-family: 'Courier New', 'Courier', monospace;
+      font-size: 0.75rem;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
+
+    /* ── SKELETON LOADER ───────────────────────────────── */
+    .skeleton-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+      gap: 16px;
+    }
+
+    @media (max-width: 480px) { .skeleton-grid { grid-template-columns: 1fr; } }
+
+    .skeleton-card {
+      background: var(--card-bg);
+      border-radius: 14px;
+      padding: 20px 22px;
+      border: 1px solid var(--border);
+    }
+
+    .skel {
+      border-radius: 6px;
+      background: linear-gradient(90deg, #EDE5DB 25%, #F5EFE8 50%, #EDE5DB 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s infinite;
+    }
+
+    @keyframes shimmer {
+      0%   { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    .skel-line { height: 12px; margin-bottom: 10px; }
+    .skel-line.short  { width: 35%; }
+    .skel-line.medium { width: 70%; }
+    .skel-line.long   { width: 90%; }
+    .skel-line.full   { width: 100%; }
+
+    /* ── EMPTY STATE ───────────────────────────────────── */
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--muted);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    .empty-state .empty-icon { font-size: 2.5rem; margin-bottom: 12px; opacity: 0.5; }
+    .empty-state p { font-size: 0.95rem; }
+
+    /* ── FOOTER ────────────────────────────────────────── */
+    .footer {
+      text-align: center;
+      padding: 20px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 0.75rem;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HERO -->
+  <header class="hero">
+    <p class="hero-eyebrow">Powered by Yelp</p>
+    <h1 class="hero-title">Find <em>great</em> restaurants<br>anywhere.</h1>
+    <div class="search-wrap">
+      <div class="search-inner">
+        <span class="search-icon">&#9906;</span>
+        <input id="cityInput" type="text" placeholder="City name — e.g. Chicago, Tokyo, Paris" autocomplete="off" />
+        <button id="searchBtn">Search</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div id="status"></div>
+    <ul id="results"></ul>
+  </main>
+
+  <script>
+    const cityInput = document.getElementById('cityInput');
+    const searchBtn = document.getElementById('searchBtn');
+    const statusEl  = document.getElementById('status');
+    const resultsEl = document.getElementById('results');
+
+    function setStatus(msg, isError) {
+      statusEl.className = isError ? 'error' : '';
+      if (!msg) { statusEl.innerHTML = ''; return; }
+      const dot = '<span class="' + (isError ? '' : 'status-dot') + '"></span>';
+      statusEl.innerHTML = dot + escapeHtml(msg);
+    }
+
+    function showSpinner(msg) {
+      statusEl.className = '';
+      statusEl.innerHTML = '<span class="spinner"></span>' + escapeHtml(msg);
+    }
+
+    function showSkeletons(n) {
+      resultsEl.innerHTML = '';
+      const grid = document.createElement('div');
+      grid.className = 'skeleton-grid';
+      grid.id = 'skeletonGrid';
+      for (let i = 0; i < n; i++) {
+        grid.innerHTML +=
+          '<div class="skeleton-card">' +
+            '<div class="skel skel-line short" style="margin-bottom:14px"></div>' +
+            '<div class="skel skel-line medium" style="height:16px;margin-bottom:12px"></div>' +
+            '<div class="skel skel-line short" style="margin-bottom:16px"></div>' +
+            '<div class="skel skel-line long"></div>' +
+            '<div class="skel skel-line full" style="margin-top:6px"></div>' +
+          '</div>';
+      }
+      resultsEl.appendChild(grid);
+    }
+
+    function clearSkeletons() {
+      const g = document.getElementById('skeletonGrid');
+      if (g) g.remove();
+    }
+
+    function renderStars(rating) {
+      let html = '<span class="stars">';
+      for (let i = 1; i <= 5; i++) {
+        if (rating >= i)        html += '<span class="star full">&#9733;</span>';
+        else if (rating >= i - 0.5) html += '<span class="star half">&#9733;</span>';
+        else                    html += '<span class="star empty">&#9733;</span>';
+      }
+      html += '</span>';
+      return html;
+    }
+
+    async function search() {
+      const city = cityInput.value.trim();
+      if (!city) {
+        setStatus('Please enter a city name.', true);
+        return;
+      }
+
+      searchBtn.disabled = true;
+      showSpinner('Finding restaurants\u2026');
+      showSkeletons(6);
+
+      try {
+        const res  = await fetch('/api/restaurants?city=' + encodeURIComponent(city));
+        const data = await res.json();
+        clearSkeletons();
+
+        if (!res.ok) {
+          setStatus(data.error || 'An error occurred.', true);
+          resultsEl.innerHTML = '';
+          return;
+        }
+
+        if (!data.results.length) {
+          setStatus('No restaurants found for \u201c' + city + '\u201d.', false);
+          resultsEl.innerHTML =
+            '<div class="empty-state"><div class="empty-icon">&#127860;</div>' +
+            '<p>Try a different city name or check the spelling.</p></div>';
+          return;
+        }
+
+        setStatus(data.results.length + ' restaurants found in ' + city);
+        resultsEl.innerHTML = '';
+
+        data.results.forEach((r, i) => {
+          const li = document.createElement('li');
+          li.className = 'card';
+          li.style.animationDelay = (i * 45) + 'ms';
+          li.innerHTML =
+            '<div class="card-num">#' + (i + 1) + '</div>' +
+            '<div class="card-name">' + escapeHtml(r.name) + '</div>' +
+            '<div class="card-rating">' +
+              renderStars(r.rating) +
+              '<span class="rating-num">' + r.rating.toFixed(1) + '</span>' +
+            '</div>' +
+            '<div class="card-divider"></div>' +
+            '<div class="card-meta">' +
+              '<div class="meta-row">' +
+                '<span class="meta-icon">&#128205;</span>' +
+                '<span class="meta-text">' + escapeHtml(r.address) + '</span>' +
+              '</div>' +
+              '<div class="meta-row">' +
+                '<span class="meta-icon">&#9684;</span>' +
+                '<span class="coords-pill">' + r.lat.toFixed(5) + ', ' + r.lng.toFixed(5) + '</span>' +
+              '</div>' +
+            '</div>';
+          resultsEl.appendChild(li);
+        });
+
+      } catch (err) {
+        clearSkeletons();
+        setStatus('Network error: ' + err.message, true);
+        resultsEl.innerHTML = '';
+      } finally {
+        searchBtn.disabled = false;
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    searchBtn.addEventListener('click', search);
+    cityInput.addEventListener('keydown', e => { if (e.key === 'Enter') search(); });
+  </script>
+</body>
+</html>
