@@ -26,7 +26,7 @@ app.get('/api/restaurants', async (req, res) => {
   url.searchParams.set('categories', 'restaurants');
   url.searchParams.set('radius', '8000');
   url.searchParams.set('limit', '20');
-  url.searchParams.set('sort_by', 'rating');
+  url.searchParams.set('sort_by', 'best_match');
 
   try {
     const yelpRes = await fetch(url.toString(), {
