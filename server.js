@@ -35,10 +35,10 @@ app.get('/api/restaurants', async (req, res) => {
     const data = await yelpRes.json();
 
     if (!yelpRes.ok) {
-      const msg = (data.error && data.error.description) || 'Yelp API error';
-      // 400/404 from Yelp = bad location input, not a server fault
+      const code = (data.error && data.error.code) || '';
+      const msg  = (data.error && data.error.description) || 'Yelp API error';
       const status = yelpRes.status === 400 || yelpRes.status === 404 ? 400 : 502;
-      return res.status(status).json({ error: msg });
+      return res.status(status).json({ code, error: msg });
     }
 
     const results = (data.businesses || [])
